@@ -57,7 +57,8 @@ async function load() {
   try {
     const r = await fetch(API + '?k=' + encodeURIComponent(K), { cache: 'no-store' });
     if (!r.ok) throw 0;
-    st.items = await r.json(); render();
+    const srv = await r.json(); const now = Date.now(); st.pend = (st.pend || []).filter(x => now - x.at < 120000 && !srv.some(i => i.text === x.text && (i.anchor || '') === x.anchor));
+    st.items = srv.concat(st.pend.map(x => x.item)); render();
   } catch (e) { status.textContent = 'Не удалось загрузить список. Попробуйте обновить страницу.'; }
 }
 const lab = { open: 'принято', progress: 'в работе', done: 'исправлено' };
@@ -80,6 +81,7 @@ send.onclick = async () => {
   try {
     const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ k: K, page: pageName(), anchor: st.anchor, text, name: nm.value }) });
     if (r.status !== 204) throw new Error(r.status);
+    (st.pend = st.pend || []).push({ at: Date.now(), text, anchor: st.anchor || '', item: { status: 'open', page: pageName(), ts: new Date().toISOString(), anchor: st.anchor, text, reply: '' } }); st.items = st.items.concat(st.pend[st.pend.length - 1].item); render();
     ta.value = ''; st.anchor = ''; showWhere(); status.textContent = 'Сохранено. Правка передана исполнителю.';
     setTimeout(load, 1500);
   } catch (e) { status.textContent = 'Не удалось сохранить, повторите через минуту.'; }
